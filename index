@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carnatic Shruti, Raga & Tala Studio</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #181c26;
+    --border: #2a3142;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #f59e0b;
+    --green: #22c55e;
+    --amber: #eab308;
+    --red: #ef4444;
+    --blue: #3b82f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { font-size: 1.15rem; font-weight: 700; color: var(--accent); letter-spacing: 0.3px; }
+  .mode-tabs { display: flex; background: var(--bg); border-radius: 8px; padding: 3px; border: 1px solid var(--border); }
+  .mode-tabs button {
+    background: transparent; color: var(--muted); border: none; padding: 7px 14px;
+    border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.88rem;
+  }
+  .mode-tabs button.active { background: var(--accent); color: #000; }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    padding: 12px 20px; background: #141821; border-bottom: 1px solid var(--border);
+  }
+  .control-group { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
+  label { color: var(--muted); font-weight: 500; }
+  select, input[type="range"] {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 10px; border-radius: 6px; font-size: 0.88rem;
+  }
+  button.btn {
+    padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); font-weight: 600; cursor: pointer; font-size: 0.88rem;
+    transition: 0.15s;
+  }
+  button.btn:hover { border-color: var(--accent); }
+  button.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button.btn.active-green { background: var(--green); border-color: var(--green); color: #000; }
+  button.btn.active-amber { background: var(--accent); border-color: var(--accent); color: #000; }
+
+  main {
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    gap: 16px;
+    padding: 16px 20px;
+    flex: 1;
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+  }
+
+  .canvas-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    display: flex; flex-direction: column; overflow: hidden; min-height: 460px;
+  }
+  .readout-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 16px; background: #131722; border-bottom: 1px solid var(--border);
+  }
+  .swara-badge { font-size: 1.5rem; font-weight: 800; color: var(--accent); min-width: 60px; }
+  .cents-readout { font-family: monospace; font-size: 1rem; color: var(--muted); }
+  .raga-meta { font-size: 0.85rem; color: var(--muted); text-align: right; }
+  canvas { width: 100%; flex: 1; display: block; background: #0b0e14; }
+
+  .sidebar { display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+  }
+  .card h3 { font-size: 0.92rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 12px; }
+
+  /* Mridangam Tala Grid */
+  .beat-strip { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .beat-box {
+    flex: 1; min-width: 30px; text-align: center; padding: 8px 4px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    font-weight: 700; font-size: 0.85rem; color: var(--muted);
+  }
+  .beat-box.samam { border-color: var(--accent); }
+  .beat-box.active { background: var(--accent); color: #000; transform: scale(1.06); }
+
+  /* Identify Mode Candidate List */
+  .candidate-list { display: flex; flex-direction: column; gap: 8px; }
+  .candidate {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 12px; cursor: pointer; transition: 0.15s;
+  }
+  .candidate:hover { border-color: var(--accent); }
+  .cand-top { display: flex; justify-content: space-between; font-weight: 600; font-size: 0.9rem; margin-bottom: 5px; }
+  .bar-bg { height: 6px; background: #232938; border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--green); border-radius: 4px; transition: width 0.25s; }
+  .hint { font-size: 0.8rem; color: var(--muted); line-height: 1.4; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Carnatic Shruti, Raga &amp; Tala Studio</div>
+  <div class="mode-tabs">
+    <button id="tabPractice" class="active" onclick="setMode('practice')">Practice &amp; Match</button>
+    <button id="tabIdentify" onclick="setMode('identify')">Identify Raga</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <button id="btnMic" class="btn primary" onclick="toggleMic()">Start Microphone</button>
+  <button id="btnTanpura" class="btn" onclick="toggleTanpura()">Tanpura: OFF</button>
+
+  <div class="control-group">
+    <label for="shrutiSelect">Shruti (Sa):</label>
+    <select id="shrutiSelect" onchange="updateShruti()"></select>
+  </div>
+
+  <div class="control-group" id="ragaPickerGroup">
+    <label for="ragaSelect">Raga:</label>
+    <select id="ragaSelect" onchange="updateRaga()"></select>
+    <button class="btn" onclick="playScalePreview()" title="Play Arohana & Avarohana">Play Scale</button>
+  </div>
+</div>
+
+<main>
+  <section class="canvas-card">
+    <div class="readout-bar">
+      <div style="display:flex; align-items:baseline; gap:12px;">
+        <span id="liveSwara" class="swara-badge">--</span>
+        <span id="liveCents" class="cents-readout">0 cents | 0 Hz</span>
+      </div>
+      <div id="ragaMeta" class="raga-meta">Select a raga or sing to identify</div>
+    </div>
+    <canvas id="pitchCanvas"></canvas>
+  </section>
+
+  <aside class="sidebar">
+    <!-- Identify Panel -->
+    <div class="card" id="identifyPanel" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">Top Raga Matches</h3>
+        <button class="btn" style="padding:4px 8px; font-size:0.78rem;" onclick="resetIdentification()">Reset</button>
+      </div>
+      <div id="candidateList" class="candidate-list">
+        <div class="hint">Start the microphone and sing an alapana or song phrase for 5–10 seconds. Tap any match to lock into Practice Mode.</div>
+      </div>
+    </div>
+
+    <!-- Mridangam Tala Engine -->
+    <div class="card">
+      <h3>Mridangam Tala Engine</h3>
+      <div class="control-group" style="justify-content:space-between; margin-bottom:10px;">
+        <select id="talaSelect" onchange="updateTala()">
+          <option value="adi">Adi Tala (8 beats)</option>
+          <option value="rupaka">Rupaka Tala (3 beats)</option>
+          <option value="misra">Misra Chapu (7 beats)</option>
+        </select>
+        <button id="btnMridangam" class="btn" onclick="toggleMridangam()">Play Tala</button>
+      </div>
+      <div class="control-group" style="justify-content:space-between;">
+        <label for="bpmSlider">Tempo: <span id="bpmVal">84</span> BPM</label>
+        <input id="bpmSlider" type="range" min="48" max="150" value="84" oninput="updateBPM(this.value)">
+      </div>
+      <div id="beatStrip" class="beat-strip"></div>
+      <div class="hint">Right-hand strokes (Nam / Chapu) automatically tune to your selected Shruti (Sa). Use headphones while singing to prevent mic bleed.</div>
+    </div>
+
+    <!-- Legend -->
+    <div class="card">
+      <h3>Pitch Accuracy Guide</h3>
+      <div class="hint" style="margin-top:0;">
+        <span style="color:var(--green); font-weight:700;">● Green:</span> Within ±18 cents of a valid raga swara<br>
+        <span style="color:var(--amber); font-weight:700;">● Amber:</span> Slightly flat/sharp (±18–45 cents)<br>
+        <span style="color:var(--red); font-weight:700;">● Red:</span> Out-of-raga (Vivadi / Anya) swara
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+// =========================================================================
+// 1. CARNATIC MUSIC THEORY (JUST INTONATION & RAGA LIBRARY)
+// =========================================================================
+const SWARAS = [
+  { id: 0,  name: "S",  cents: 0 },
+  { id: 1,  name: "R1", cents: 111.73 },  // 16/15
+  { id: 2,  name: "R2", cents: 203.91 },  // 9/8
+  { id: 3,  name: "G2", cents: 315.64 },  // 6/5
+  { id: 4,  name: "G3", cents: 386.31 },  // 5/4
+  { id: 5,  name: "M1", cents: 498.04 },  // 4/3
+  { id: 6,  name: "M2", cents: 590.22 },  // 45/32
+  { id: 7,  name: "P",  cents: 701.96 },  // 3/2
+  { id: 8,  name: "D1", cents: 813.69 },  // 8/5
+  { id: 9,  name: "D2", cents: 905.87 },  // 27/16
+  { id: 10, name: "N2", cents: 1017.60 }, // 9/5
+  { id: 11, name: "N3", cents: 1088.27 }  // 15/8
+];
+
+const SHRUTI_LIST = [
+  { label: "C3 (1 Kattai - Male)", freq: 130.81 },
+  { label: "C#3 (1.5 Kattai)", freq: 138.59 },
+  { label: "D3 (2 Kattai)", freq: 146.83 },
+  { label: "D#3 (2.5 Kattai)", freq: 155.56 },
+  { label: "E3 (3 Kattai)", freq: 164.81 },
+  { label: "F3 (4 Kattai)", freq: 174.61 },
+  { label: "F#3 (4.5 Kattai)", freq: 185.00 },
+  { label: "G3 (5 Kattai - Female)", freq: 196.00 },
+  { label: "G#3 (5.5 Kattai)", freq: 207.65 },
+  { label: "A3 (6 Kattai)", freq: 220.00 },
+  { label: "A#3 (6.5 Kattai)", freq: 233.08 },
+  { label: "B3 (7 Kattai)", freq: 246.94 }
+];
+
+// Starter Raga Library (expandable with ragas.json from ramanarunachalam/Music)
+const RAGAS = {
+  "Mohanam":            { aro: [0,2,4,7,9,12],       ava: [12,9,7,4,2,0] },
+  "Hamsadhwani":        { aro: [0,2,4,7,11,12],      ava: [12,11,7,4,2,0] },
+  "Shankarabharanam":   { aro: [0,2,4,5,7,9,11,12],  ava: [12,11,9,7,5,4,2,0] },
+  "Kalyani":            { aro: [0,2,4,6,7,9,11,12],  ava: [12,11,9,7,6,4,2,0] },
+  "Mayamalavagowla":    { aro: [0,1,4,5,7,8,11,12],  ava: [12,11,8,7,5,4,1,0] },
+  "Kharaharapriya":     { aro: [0,2,3,5,7,9,10,12],  ava: [12,10,9,7,5,3,2,0] },
+  "Harikambhoji":       { aro: [0,2,4,5,7,9,10,12],  ava: [12,10,9,7,5,4,2,0] },
+  "Natabhairavi":       { aro: [0,2,3,5,7,8,10,12],  ava: [12,10,8,7,5,3,2,0] },
+  "Hanumatodi (Todi)":  { aro: [0,1,3,5,7,8,10,12],  ava: [12,10,8,7,5,3,1,0] },
+  "Abhogi":             { aro: [0,2,3,5,9,12],       ava: [12,9,5,3,2,0] },
+  "Hindolam":           { aro: [0,3,5,8,10,12],      ava: [12,10,8,5,3,0] },
+  "Suddha Saveri":      { aro: [0,2,5,7,9,12],       ava: [12,9,7,5,2,0] },
+  "Madhyamavati":       { aro: [0,2,5,7,10,12],      ava: [12,10,7,5,2,0] },
+  "Bilahari":           { aro: [0,2,4,7,9,12],       ava: [12,11,9,7,5,4,2,0] },
+  "Arabhi":             { aro: [0,2,5,7,9,12],       ava: [12,11,9,7,5,4,2,0] },
+  "Kamboji":            { aro: [0,2,4,5,7,9,12],     ava: [12,10,9,7,5,4,2,0] },
+  "Saveri":             { aro: [0,1,5,7,8,12],       ava: [12,11,8,7,5,4,1,0] },
+  "Keeravani":          { aro: [0,2,3,5,7,8,11,12],  ava: [12,11,8,7,5,3,2,0] },
+  "Charukesi":          { aro: [0,2,4,5,7,8,10,12],  ava: [12,10,8,7,5,4,2,0] },
+  "Shanmukhapriya":     { aro: [0,2,3,6,7,8,10,12],  ava: [12,10,8,7,6,3,2,0] },
+  "Simhendramadhyamam": { aro: [0,2,3,6,7,8,11,12],  ava: [12,11,8,7,6,3,2,0] },
+  "Revati":             { aro: [0,1,5,7,10,12],      ava: [12,10,7,5,1,0] }
+};
+
+// Precompute allowed swara sets and directional bigrams
+for (const r of Object.values(RAGAS)) {
+  r.allowed = new Set([...r.aro, ...r.ava].map(n => n % 12));
+  r.ascPairs = new Set();
+  r.descPairs = new Set();
+  for (let i = 0; i < r.aro.length - 1; i++) r.ascPairs.add(`${r.aro[i]%12}->${r.aro[i+1]%12}`);
+  for (let i = 0; i < r.ava.length - 1; i++) r.descPairs.add(`${r.ava[i]%12}->${r.ava[i+1]%12}`);
+}
+
+// =========================================================================
+// 2. APP STATE & UI INITIALIZATION
+// =========================================================================
+let audioCtx = null;
+let micActive = false, micStream = null, analyser = null, timeBuf = null;
+let tanpuraActive = false, tanpuraTimer = null;
+let mridangamActive = false, mridangamTimer = null, nextNoteTime = 0, currentStep = 0;
+let mode = "practice"; // "practice" | "identify"
+let saFreq = SHRUTI_LIST[0].freq;
+let currentRaga = "Mohanam";
+let currentTala = "adi";
+let bpm = 84;
+
+// Pitch history for scrolling Canvas
+const MAX_POINTS = 420;
+const pitchHistory = []; // { cents: number|null, color: string }
+
+// Identify Mode accumulators
+let swaraDwell = new Array(12).fill(0);
+let observedAsc = new Map();
+let observedDesc = new Map();
+let lastStableSwara = null;
+let lastIdentifyUpdate = 0;
+
+function initUI() {
+  const sSel = document.getElementById("shrutiSelect");
+  SHRUTI_LIST.forEach((s, idx) => {
+    const opt = document.createElement("option");
+    opt.value = idx; opt.textContent = s.label;
+    sSel.appendChild(opt);
+  });
+
+  const rSel = document.getElementById("ragaSelect");
+  Object.keys(RAGAS).sort().forEach(name => {
+    const opt = document.createElement("option");
+    opt.value = name; opt.textContent = name;
+    if (name === currentRaga) opt.selected = true;
+    rSel.appendChild(opt);
+  });
+
+  updateRagaMeta();
+  renderBeatStrip();
+  resizeCanvas();
+  window.addEventListener("resize", resizeCanvas);
+  requestAnimationFrame(renderLoop);
+}
+
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+}
+
+function setMode(newMode) {
+  mode = newMode;
+  document.getElementById("tabPractice").classList.toggle("active", mode === "practice");
+  document.getElementById("tabIdentify").classList.toggle("active", mode === "identify");
+  document.getElementById("identifyPanel").style.display = mode === "identify" ? "block" : "none";
+  document.getElementById("ragaPickerGroup").style.opacity = mode === "practice" ? "1" : "0.45";
+  updateRagaMeta();
+}
+
+function updateShruti() {
+  saFreq = SHRUTI_LIST[document.getElementById("shrutiSelect").value].freq;
+}
+
+function updateRaga() {
+  currentRaga = document.getElementById("ragaSelect").value;
+  updateRagaMeta();
+}
+
+function updateRagaMeta() {
+  const el = document.getElementById("ragaMeta");
+  if (mode === "identify") {
+    el.textContent = "Listening across all 12 swarasthanas...";
+    return;
+  }
+  const r = RAGAS[currentRaga];
+  const aroStr = r.aro.map(n => n === 12 ? "S'" : SWARAS[n].name).join(" ");
+  const avaStr = r.ava.map(n => n === 12 ? "S'" : SWARAS[n].name).join(" ");
+  el.innerHTML = `<strong>${currentRaga}</strong><br>↑ ${aroStr} &nbsp;|&nbsp; ↓ ${avaStr}`;
+}
+
+// =========================================================================
+// 3. REAL-TIME YIN PITCH DETECTION (WITH PARABOLIC INTERPOLATION)
+// =========================================================================
+async function toggleMic() {
+  ensureAudio();
+  const btn = document.getElementById("btnMic");
+  if (micActive) {
+    micStream.getTracks().forEach(t => t.stop());
+    micActive = false;
+    btn.textContent = "Start Microphone";
+    btn.classList.remove("active-green");
+    btn.classList.add("primary");
+    return;
+  }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+    const src = audioCtx.createMediaStreamSource(micStream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 2048;
+    timeBuf = new Float32Array(analyser.fftSize);
+    src.connect(analyser);
+    micActive = true;
+    btn.textContent = "Stop Microphone";
+    btn.classList.remove("primary");
+    btn.classList.add("active-green");
+  } catch (err) {
+    alert("Microphone access failed. Ensure you are running on HTTPS (e.g., GitHub Pages) or localhost.\n\n" + err.message);
+  }
+}
+
+function detectPitchYIN(buf, sampleRate) {
+  // 1. RMS Silence Gate
+  let rms = 0;
+  for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / buf.length);
+  if (rms < 0.014) return null;
+
+  const half = Math.floor(buf.length / 2);
+  const yin = new Float32Array(half);
+  yin[0] = 1;
+  let runningSum = 0;
+
+  // 2. Difference + Cumulative Mean Normalized Difference
+  for (let tau = 1; tau < half; tau++) {
+    let diff = 0;
+    for (let i = 0; i < half; i++) {
+      const d = buf[i] - buf[i + tau];
+      diff += d * d;
+    }
+    runningSum += diff;
+    yin[tau] = runningSum ? (diff * tau) / runningSum : 1;
+  }
+
+  // 3. Absolute Threshold Search
+  const threshold = 0.14;
+  let tauEstimate = -1;
+  for (let tau = 20; tau < half - 1; tau++) {
+    if (yin[tau] < threshold) {
+      while (tau + 1 < half - 1 && yin[tau + 1] < yin[tau]) tau++;
+      tauEstimate = tau;
+      break;
+    }
+  }
+  if (tauEstimate === -1) return null;
+
+  // 4. Parabolic Interpolation for Sub-Cent Accuracy
+  const s0 = yin[tauEstimate - 1], s1 = yin[tauEstimate], s2 = yin[tauEstimate + 1];
+  const shift = (s2 - s0) / (2 * (2 * s1 - s2 - s0));
+  const exactTau = tauEstimate + (isFinite(shift) ? shift : 0);
+  const freq = sampleRate / exactTau;
+
+  return (freq >= 75 && freq <= 1150) ? freq : null;
+}
+
+function nearestSwara(modCents) {
+  let best = SWARAS[0], minDiff = 9999;
+  for (const s of SWARAS) {
+    let diff = modCents - s.cents;
+    if (diff > 600) diff -= 1200;
+    if (diff < -600) diff += 1200;
+    if (Math.abs(diff) < Math.abs(minDiff)) { minDiff = diff; best = s; }
+  }
+  return { swara: best, error: minDiff };
+}
+
+// =========================================================================
+// 4. IDENTIFY MODE ENGINE (DWELL HISTOGRAM + DIRECTIONAL TRANSITIONS)
+// =========================================================================
+function resetIdentification() {
+  swaraDwell.fill(0);
+  observedAsc.clear();
+  observedDesc.clear();
+  lastStableSwara = null;
+  document.getElementById("candidateList").innerHTML =
+    '<div class="hint">Reset complete. Sing an alapana or song snippet...</div>';
+}
+
+function recordForIdentification(swaraId, errorCents) {
+  if (Math.abs(errorCents) > 32) return; // ignore fast glides
+  swaraDwell[swaraId] += 1;
+
+  if (lastStableSwara !== null && lastStableSwara !== swaraId) {
+    const key = `${lastStableSwara}->${swaraId}`;
+    const isAsc = (swaraId > lastStableSwara && swaraId - lastStableSwara <= 6) ||
+                  (lastStableSwara - swaraId > 6);
+    const map = isAsc ? observedAsc : observedDesc;
+    map.set(key, (map.get(key) || 0) + 1);
+  }
+  lastStableSwara = swaraId;
+
+  const now = performance.now();
+  if (now - lastIdentifyUpdate > 450) {
+    lastIdentifyUpdate = now;
+    rankRagas();
+  }
+}
+
+function rankRagas() {
+  const totalFrames = swaraDwell.reduce((a, b) => a + b, 0);
+  if (totalFrames < 15) return;
+
+  const scored = Object.entries(RAGAS).map(([name, r]) => {
+    let inScale = 0, outScale = 0;
+    for (let i = 0; i < 12; i++) {
+      if (r.allowed.has(i)) inScale += swaraDwell[i];
+      else outScale += swaraDwell[i];
+    }
+    const inRatio = inScale / totalFrames;
+    const outRatio = outScale / totalFrames;
+
+    // Directional transition bonus
+    let transHits = 0, transTotal = 0;
+    observedAsc.forEach((cnt, pair) => { transTotal += cnt; if (r.ascPairs.has(pair)) transHits += cnt; });
+    observedDesc.forEach((cnt, pair) => { transTotal += cnt; if (r.descPairs.has(pair)) transHits += cnt; });
+    const transScore = transTotal ? (transHits / transTotal) : 0;
+
+    // Parsimony tie-breaker (prefer more specific scales over 7-note melas if equal fit)
+    const specificity = (8 - r.allowed.size) * 0.015;
+    const rawScore = Math.max(0, (inRatio * 0.85) - (outRatio * 1.45) + (transScore * 0.15) + specificity);
+    return { name, score: Math.min(99, Math.round(rawScore * 100)) };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  const top5 = scored.slice(0, 5);
+
+  const list = document.getElementById("candidateList");
+  list.innerHTML = top5.map(c => `
+    <div class="candidate" onclick="selectIdentifiedRaga('${c.name}')">
+      <div class="cand-top"><span>${c.name}</span><span>${c.score}%</span></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${c.score}%"></div></div>
+    </div>
+  `).join("");
+}
+
+function selectIdentifiedRaga(name) {
+  currentRaga = name;
+  document.getElementById("ragaSelect").value = name;
+  setMode("practice");
+}
+
+// =========================================================================
+// 5. BUILT-IN TANPURA DRONE & SCALE PREVIEW
+// =========================================================================
+function pluckTanpuraString(freq, time, duration = 3.2, gainPeak = 0.09) {
+  const osc1 = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const filter = audioCtx.createBiquadFilter();
+  const gain = audioCtx.createGain();
+
+  osc1.type = "sawtooth"; osc1.frequency.setValueAtTime(freq, time);
+  osc2.type = "triangle"; osc2.frequency.setValueAtTime(freq * 2, time);
+
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(freq * 6, time);
+  filter.frequency.exponentialRampToValueAtTime(freq * 1.8, time + duration);
+
+  gain.gain.setValueAtTime(0.0001, time);
+  gain.gain.linearRampToValueAtTime(gainPeak, time + 0.08);
+  gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+  osc1.connect(filter); osc2.connect(filter);
+  filter.connect(gain); gain.connect(audioCtx.destination);
+  osc1.start(time); osc2.start(time);
+  osc1.stop(time + duration + 0.05); osc2.stop(time + duration + 0.05);
+}
+
+function toggleTanpura() {
+  ensureAudio();
+  const btn = document.getElementById("btnTanpura");
+  if (tanpuraActive) {
+    clearInterval(tanpuraTimer);
+    tanpuraActive = false;
+    btn.textContent = "Tanpura: OFF";
+    btn.classList.remove("active-amber");
+    return;
+  }
+  tanpuraActive = true;
+  btn.textContent = "Tanpura: ON";
+  btn.classList.add("active-amber");
+
+  let step = 0;
+  const cycle = () => {
+    const now = audioCtx.currentTime + 0.05;
+    const hasPa = RAGAS[currentRaga].allowed.has(7);
+    const firstStringRatio = hasPa ? 0.75 : (2 / 3); // Mandara Pa (3/4) or Ma (2/3)
+    const freqs = [saFreq * firstStringRatio, saFreq, saFreq, saFreq * 0.5];
+    pluckTanpuraString(freqs[step % 4], now);
+    step++;
+  };
+  cycle();
+  tanpuraTimer = setInterval(cycle, 1100);
+}
+
+function playScalePreview() {
+  ensureAudio();
+  const r = RAGAS[currentRaga];
+  const seq = [...r.aro, ...r.ava];
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "triangle";
+  const t0 = audioCtx.currentTime + 0.05;
+  const noteDur = 0.32;
+
+  gain.gain.setValueAtTime(0.001, t0);
+  gain.gain.linearRampToValueAtTime(0.14, t0 + 0.04);
+
+  seq.forEach((sw, i) => {
+    const cents = sw === 12 ? 1200 : SWARAS[sw].cents;
+    const f = saFreq * Math.pow(2, cents / 1200);
+    const t = t0 + i * noteDur;
+    if (i === 0) osc.frequency.setValueAtTime(f, t);
+    else osc.frequency.exponentialRampToValueAtTime(f, t + 0.06); // smooth jaru glide
+  });
+
+  const end = t0 + seq.length * noteDur + 0.25;
+  gain.gain.setValueAtTime(0.14, end - 0.15);
+  gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(t0); osc.stop(end + 0.05);
+}
+
+// =========================================================================
+// 6. PHASE 2: SHRUTI-TUNED MRIDANGAM TALA ENGINE (LOOKAHEAD SCHEDULER)
+// =========================================================================
+const TALAS = {
+  adi:    { beats: 8,  pattern: ["thom+nam","dhi","tha","chapu", "thom+nam","dhi","thom","nam"] },
+  rupaka: { beats: 3,  pattern: ["thom+nam","tha","chapu"] },
+  misra:  { beats: 7,  pattern: ["thom","tha","dhi", "thom+nam","dhi","chapu","nam"] }
+};
+
+function renderBeatStrip(activeBeat = -1) {
+  const strip = document.getElementById("beatStrip");
+  const count = TALAS[currentTala].beats;
+  strip.innerHTML = "";
+  for (let i = 0; i < count; i++) {
+    const div = document.createElement("div");
+    div.className = "beat-box" + (i === 0 ? " samam" : "") + (i === activeBeat ? " active" : "");
+    div.textContent = i + 1;
+    strip.appendChild(div);
+  }
+}
+
+function updateTala() {
+  currentTala = document.getElementById("talaSelect").value;
+  currentStep = 0;
+  renderBeatStrip();
+}
+
+function updateBPM(val) {
+  bpm = Number(val);
+  document.getElementById("bpmVal").textContent = val;
+}
+
+function playMridangamStroke(stroke, time) {
+  const parts = stroke.split("+");
+  parts.forEach(p => {
+    if (p === "thom") {
+      // Resonant left-hand bass (Thoppi)
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(saFreq * 0.62, time);
+      osc.frequency.exponentialRampToValueAtTime(saFreq * 0.45, time + 0.18);
+      g.gain.setValueAtTime(0.32, time);
+      g.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(time); osc.stop(time + 0.3);
+    } else if (p === "nam" || p === "chapu") {
+      // Tuned right-hand Valanthalai (locked to Sa or Pa)
+      const f = p === "nam" ? saFreq : saFreq * 1.5;
+      const osc = audioCtx.createOscillator(), over = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = "triangle"; osc.frequency.setValueAtTime(f, time);
+      over.type = "sine"; over.frequency.setValueAtTime(f * 2.02, time);
+      g.gain.setValueAtTime(0.22, time);
+      g.gain.exponentialRampToValueAtTime(0.001, time + 0.22);
+      osc.connect(g); over.connect(g); g.connect(audioCtx.destination);
+      osc.start(time); over.start(time); osc.stop(time + 0.24); over.stop(time + 0.24);
+    } else if (p === "dhi") {
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = "sine"; osc.frequency.setValueAtTime(saFreq * 0.85, time);
+      g.gain.setValueAtTime(0.16, time);
+      g.gain.exponentialRampToValueAtTime(0.001, time + 0.09);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(time); osc.stop(time + 0.1);
+    } else if (p === "tha") {
+      // Crisp muted slap (filtered noise burst)
+      const len = audioCtx.sampleRate * 0.045;
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+      const src = audioCtx.createBufferSource(), filt = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+      src.buffer = buf; filt.type = "bandpass"; filt.frequency.value = 1100;
+      g.gain.setValueAtTime(0.22, time);
+      src.connect(filt); filt.connect(g); g.connect(audioCtx.destination);
+      src.start(time);
+    }
+  });
+}
+
+function mridangamScheduler() {
+  const tala = TALAS[currentTala];
+  const secPerBeat = 60.0 / bpm;
+  while (nextNoteTime < audioCtx.currentTime + 0.1) {
+    const beatIdx = currentStep % tala.beats;
+    playMridangamStroke(tala.pattern[beatIdx], nextNoteTime);
+    const delayMs = Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000);
+    setTimeout(() => { if (mridangamActive) renderBeatStrip(beatIdx); }, delayMs);
+    nextNoteTime += secPerBeat;
+    currentStep++;
+  }
+}
+
+function toggleMridangam() {
+  ensureAudio();
+  const btn = document.getElementById("btnMridangam");
+  if (mridangamActive) {
+    clearInterval(mridangamTimer);
+    mridangamActive = false;
+    btn.textContent = "Play Tala";
+    btn.classList.remove("active-amber");
+    renderBeatStrip(-1);
+    return;
+  }
+  mridangamActive = true;
+  currentStep = 0;
+  nextNoteTime = audioCtx.currentTime + 0.05;
+  btn.textContent = "Stop Tala";
+  btn.classList.add("active-amber");
+  mridangamTimer = setInterval(mridangamScheduler, 25);
+}
+
+// =========================================================================
+// 7. HTML5 CANVAS SCROLLING PITCH GRAPH (2-OCTAVE CONTINUOUS VIEW)
+// =========================================================================
+const canvas = document.getElementById("pitchCanvas");
+const ctx = canvas.getContext("2d");
+const MIN_CENTS = -500;  // Mandara Pa
+const MAX_CENTS = 1500;  // Tara G2
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+}
+
+function centsToY(c, h) {
+  return h - ((c - MIN_CENTS) / (MAX_CENTS - MIN_CENTS)) * h;
+}
+
+function renderLoop() {
+  // 1. Sample microphone if active
+  if (micActive && analyser) {
+    analyser.getFloatTimeDomainData(timeBuf);
+    const freq = detectPitchYIN(timeBuf, audioCtx.sampleRate);
+    if (freq) {
+      const rawCents = 1200 * Math.log2(freq / saFreq);
+      const modCents = ((rawCents % 1200) + 1200) % 1200;
+      const { swara, error } = nearestSwara(modCents);
+
+      const allowed = RAGAS[currentRaga].allowed.has(swara.id);
+      let color = "#3b82f6";
+      if (mode === "practice") {
+        if (!allowed) color = "#ef4444";
+        else if (Math.abs(error) <= 18) color = "#22c55e";
+        else if (Math.abs(error) <= 45) color = "#eab308";
+        else color = "#ef4444";
+      } else {
+        recordForIdentification(swara.id, error);
+        color = Math.abs(error) <= 22 ? "#22c55e" : "#eab308";
+      }
+
+      document.getElementById("liveSwara").textContent = swara.name;
+      document.getElementById("liveSwara").style.color = color;
+      const sign = error >= 0 ? "+" : "";
+      document.getElementById("liveCents").textContent = `${sign}${error.toFixed(0)} cents | ${freq.toFixed(1)} Hz`;
+
+      pitchHistory.push({ cents: rawCents, color });
+    } else {
+      pitchHistory.push({ cents: null, color: "transparent" });
+    }
+    if (pitchHistory.length > MAX_POINTS) pitchHistory.shift();
+  }
+
+  // 2. Draw Just Intonation Rails
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+
+  const allowedSet = RAGAS[currentRaga].allowed;
+  for (let oct = -1; oct <= 1; oct++) {
+    for (const s of SWARAS) {
+      const c = s.cents + oct * 1200;
+      if (c < MIN_CENTS || c > MAX_CENTS) continue;
+      const y = centsToY(c, h);
+      const isRagaNote = mode === "identify" || allowedSet.has(s.id);
+      const isSa = s.id === 0;
+
+      ctx.beginPath();
+      ctx.moveTo(46, y);
+      ctx.lineTo(w, y);
+      ctx.strokeStyle = isSa ? "rgba(245, 158, 11, 0.55)" :
+                        isRagaNote ? "rgba(255, 255, 255, 0.16)" : "rgba(255, 255, 255, 0.04)";
+      ctx.lineWidth = isSa ? 1.5 : 1;
+      ctx.stroke();
+
+      if (isRagaNote) {
+        ctx.fillStyle = isSa ? "#f59e0b" : "#9aa4b2";
+        ctx.font = isSa ? "bold 12px monospace" : "11px monospace";
+        const suffix = oct === -1 ? "." : (oct === 1 ? "'" : "");
+        ctx.fillText(s.name + suffix, 10, y + 4);
+      }
+    }
+  }
+
+  // 3. Draw Scrolling Pitch Ribbon
+  const stepX = (w - 56) / MAX_POINTS;
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  for (let i = 1; i < pitchHistory.length; i++) {
+    const p0 = pitchHistory[i - 1], p1 = pitchHistory[i];
+    if (p0.cents === null || p1.cents === null) continue;
+    if (Math.abs(p1.cents - p0.cents) > 300) continue; // avoid octave jump spikes
+    const x0 = 50 + (i - 1) * stepX, y0 = centsToY(p0.cents, h);
+    const x1 = 50 + i * stepX,       y1 = centsToY(p1.cents, h);
+
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.strokeStyle = p1.color;
+    ctx.stroke();
+  }
+
+  requestAnimationFrame(renderLoop);
+}
+
+initUI();
+</script>
+</body>
+</html>
